@@ -846,6 +846,13 @@ inline vk::Semaphore RenderContext<bindingType>::submit_impl(const vkb::core::HP
 		submit_info.pWaitDstStageMask  = &wait_pipeline_stage;
 	}
 
+	// The stats provider's performance queries use a single pass
+	vk::PerformanceQuerySubmitInfoKHR perf_submit_info{.counterPassIndex = 0};
+	if (device.is_extension_enabled(VK_KHR_PERFORMANCE_QUERY_EXTENSION_NAME))
+	{
+		submit_info.pNext = &perf_submit_info;
+	}
+
 	vk::Fence fence = frame.get_fence_pool().request_fence();
 
 	queue.get_handle().submit(submit_info, fence);
@@ -876,6 +883,12 @@ inline void RenderContext<bindingType>::submit_impl(vkb::core::HPPQueue const   
 	std::ranges::transform(command_buffers, cmd_buf_handles.begin(), [](auto const &cmd_buf) { return cmd_buf->get_handle(); });
 
 	vk::SubmitInfo submit_info{.commandBufferCount = to_u32(cmd_buf_handles.size()), .pCommandBuffers = cmd_buf_handles.data()};
+
+	vk::PerformanceQuerySubmitInfoKHR perf_submit_info{.counterPassIndex = 0};
+	if (device.is_extension_enabled(VK_KHR_PERFORMANCE_QUERY_EXTENSION_NAME))
+	{
+		submit_info.pNext = &perf_submit_info;
+	}
 
 	vk::Fence fence = frames[active_frame_index]->get_fence_pool().request_fence();
 
